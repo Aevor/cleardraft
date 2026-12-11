@@ -8,6 +8,8 @@ function runChecks(render) {
   eq(rewrite('He said "in order to utilize this" in order to help.').text,'He said "in order to utilize this" to help.',"quote protection");
   eq(rewrite("Read https://example.test/utilize [utilize] prior to class.").text,"Read https://example.test/utilize [utilize] before class.","links and citations");
   eq(rewrite("IN ORDER TO COMMENCE").text,"TO START","upper case");
+  eq(rewrite("We commenced work and utilized the data.").text,"We started work and used the data.","inflected phrases");
+  eq(rewrite("They provided assistance.").text,"They helped.","inflected verb");
   eq(rewrite("A plain sentence.").edits.length,0,"no fabricated changes");
   eq(rewrite("It is important to note that this works.","concise").text,"Note that this works.","concise");
   eq(rewrite("The trial involved 25 people (Smith, 2020).").text,"The trial involved 25 people (Smith, 2020).","facts unchanged");
@@ -29,8 +31,8 @@ function runChecks(render) {
   fails(()=>reading("short"),"short readability");
   eq(Number.isFinite(reading("This is a clear sentence. It uses familiar words and is easy to read.").score),true,"readability");
   const site=render("https://example.test");
-  eq(Object.keys(site).filter(p=>p.endsWith("index.html")).length,7,"seven HTML pages");
-  for(const p of ["","humanize-text/","plagiarism-checker/","word-counter/","readability-checker/","privacy/","about/"]){
+  eq(Object.keys(site).filter(p=>p.endsWith("index.html")).length,9,"nine HTML pages");
+  for(const p of ["","humanize-text/","plagiarism-checker/","word-counter/","readability-checker/","privacy/","about/","writing-guide/","terms/"]){
     eq(site[p+"index.html"].includes('href="https://example.test/'+p+'"'),true,"canonical "+p);
     eq(site[p+"index.html"].includes("<h1>"),true,"heading "+p);
   }
@@ -38,7 +40,12 @@ function runChecks(render) {
   eq(render("")["index.html"].includes('content="noindex"'),true,"preview indexing protection");
   eq(render("")["robots.txt"].includes("Disallow: /"),true,"preview robots");
   eq(render("https://example.test")["robots.txt"].includes("Allow: /"),true,"live robots");
-  eq(new Set(Object.keys(site).filter(x=>x.endsWith("index.html")).map(x=>site[x].match(/<title>(.*?)<\/title>/)[1])).size,7,"unique page titles");
+  eq(new Set(Object.keys(site).filter(x=>x.endsWith("index.html")).map(x=>site[x].match(/<title>(.*?)<\/title>/)[1])).size,9,"unique page titles");
+  eq(site["26f0314bb20905fe50fb2b7db8b4bdef.txt"],"26f0314bb20905fe50fb2b7db8b4bdef","IndexNow ownership file");
+  eq(site["sitemap.xml"].includes("https://example.test/writing-guide/"),true,"guide in sitemap");
+  eq(site["plagiarism-checker/index.html"].includes('id="search-phrase"'),true,"explicit source lookup");
+  eq(site["humanize-text/index.html"].includes('data-text-target="draft"'),true,"local file input");
+  eq(render("")["26f0314bb20905fe50fb2b7db8b4bdef.txt"],undefined,"no IndexNow key on preview");
   return n;
 }
 console.log(runChecks(renderSite)+" checks passed");

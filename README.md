@@ -25,3 +25,9 @@ Phrase comparison covers only pasted reference sources; no web search or institu
 ## Tests
 
 `npm test` checks rewrite behavior, Unicode and exact-source matching, statistics, generated page metadata and indexing safeguards. Browser and live hosting tests are separate.
+
+## Search discovery
+
+The production build includes an IndexNow ownership file. After publishing changed public pages, notify participating search engines using the IndexNow protocol. Do not repeatedly submit unchanged URLs. Google Search Console and Bing Webmaster Tools ownership verification use the existing environment variables. An approved AdSense account and consent setup are required before enabling ads.
+
+Text files are read locally. Optional selected-phrase Google search is initiated only by the visitor; it does not automatically scan online sources.
