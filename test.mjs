@@ -46,6 +46,23 @@ function runChecks(render) {
   eq(site["plagiarism-checker/index.html"].includes('id="search-phrase"'),true,"explicit source lookup");
   eq(site["humanize-text/index.html"].includes('data-text-target="draft"'),true,"local file input");
   eq(render("")["26f0314bb20905fe50fb2b7db8b4bdef.txt"],undefined,"no IndexNow key on preview");
+  const pub="ca-pub-1234567890123456";
+  const review=render("https://example.test",{adsense:pub,google:"test-token"});
+  eq(review["ads.txt"],"google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\n","ads.txt format");
+  eq(review["index.html"].includes('name="google-adsense-account" content="'+pub+'"'),true,"AdSense meta verification");
+  eq(review["index.html"].includes('name="google-site-verification" content="test-token"'),true,"retain Search Console");
+  eq(Object.values(review).some(v=>v.includes('src="https://pagead2.googlesyndication.com/')),false,"review mode no ad script");
+  const enabled=render("https://example.test",{adsense:pub,adsCode:true});
+  for(const path of ["index.html","writing-guide/index.html"])eq(enabled[path].includes('src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+pub+'"'),true,"approved ad script "+path);
+  for(const path of ["humanize-text/index.html","plagiarism-checker/index.html","word-counter/index.html","readability-checker/index.html","privacy/index.html","terms/index.html","about/index.html","404.html"])eq(enabled[path].includes('src="https://pagead2.googlesyndication.com/'),false,"no ad script "+path);
+  eq(render("",{adsense:pub,adsCode:true})["ads.txt"],undefined,"preview no ads.txt");
+  eq(render("",{adsense:pub,adsCode:true})["index.html"].includes("pagead2.googlesyndication.com"),false,"preview no ad code");
+  eq(render("https://example.test",{adsense:'invalid',adsCode:true})["ads.txt"],undefined,"invalid publisher rejected");
+  eq(review["privacy/index.html"].includes("https://policies.google.com/technologies/partner-sites"),true,"Google privacy disclosure");
+  eq(review["privacy/index.html"].includes("https://myadcenter.google.com/"),true,"personalized ads choices");
+  eq(review["privacy/index.html"].includes("does not load an advertising script"),true,"accurate review disclosure");
+  eq(enabled["privacy/index.html"].includes("Google AdSense code is installed"),true,"accurate active disclosure");
+  eq(enabled["index.html"].includes('name="referrer" content="strict-origin-when-cross-origin"'),true,"CMP compatible referrer policy");
   return n;
 }
 console.log(runChecks(renderSite)+" checks passed");
