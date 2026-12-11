@@ -1,5 +1,6 @@
 import {tokens,rewrite,compare,stats,reading} from "./assets/core.mjs";
 import {renderSite} from "./site.mjs";
+import {wordTime} from "./assets/timing.mjs";
 function runChecks(render) {
   let n=0;
   const eq=(actual,expected,label)=>{if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error(label+": "+JSON.stringify(actual));n++;};
@@ -31,8 +32,8 @@ function runChecks(render) {
   fails(()=>reading("short"),"short readability");
   eq(Number.isFinite(reading("This is a clear sentence. It uses familiar words and is easy to read.").score),true,"readability");
   const site=render("https://example.test");
-  eq(Object.keys(site).filter(p=>p.endsWith("index.html")).length,9,"nine HTML pages");
-  for(const p of ["","humanize-text/","plagiarism-checker/","word-counter/","readability-checker/","privacy/","about/","writing-guide/","terms/"]){
+  eq(Object.keys(site).filter(p=>p.endsWith("index.html")).length,11,"eleven HTML pages");
+  for(const p of ["","humanize-text/","plagiarism-checker/","word-counter/","readability-checker/","privacy/","about/","writing-guide/","terms/","words-to-minutes/","similarity-score-guide/"]){
     eq(site[p+"index.html"].includes('href="https://example.test/'+p+'"'),true,"canonical "+p);
     eq(site[p+"index.html"].includes("<h1>"),true,"heading "+p);
   }
@@ -40,7 +41,7 @@ function runChecks(render) {
   eq(render("")["index.html"].includes('content="noindex"'),true,"preview indexing protection");
   eq(render("")["robots.txt"].includes("Disallow: /"),true,"preview robots");
   eq(render("https://example.test")["robots.txt"].includes("Allow: /"),true,"live robots");
-  eq(new Set(Object.keys(site).filter(x=>x.endsWith("index.html")).map(x=>site[x].match(/<title>(.*?)<\/title>/)[1])).size,9,"unique page titles");
+  eq(new Set(Object.keys(site).filter(x=>x.endsWith("index.html")).map(x=>site[x].match(/<title>(.*?)<\/title>/)[1])).size,11,"unique page titles");
   eq(site["26f0314bb20905fe50fb2b7db8b4bdef.txt"],"26f0314bb20905fe50fb2b7db8b4bdef","IndexNow ownership file");
   eq(site["sitemap.xml"].includes("https://example.test/writing-guide/"),true,"guide in sitemap");
   eq(site["plagiarism-checker/index.html"].includes('id="search-phrase"'),true,"explicit source lookup");
@@ -54,7 +55,7 @@ function runChecks(render) {
   eq(Object.values(review).some(v=>v.includes('src="https://pagead2.googlesyndication.com/')),false,"review mode no ad script");
   const enabled=render("https://example.test",{adsense:pub,adsCode:true});
   for(const path of ["index.html","writing-guide/index.html"])eq(enabled[path].includes('src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+pub+'"'),true,"approved ad script "+path);
-  for(const path of ["humanize-text/index.html","plagiarism-checker/index.html","word-counter/index.html","readability-checker/index.html","privacy/index.html","terms/index.html","about/index.html","404.html"])eq(enabled[path].includes('src="https://pagead2.googlesyndication.com/'),false,"no ad script "+path);
+  for(const path of ["humanize-text/index.html","plagiarism-checker/index.html","word-counter/index.html","readability-checker/index.html","words-to-minutes/index.html","similarity-score-guide/index.html","privacy/index.html","terms/index.html","about/index.html","404.html"])eq(enabled[path].includes('src="https://pagead2.googlesyndication.com/'),false,"no ad script "+path);
   eq(render("",{adsense:pub,adsCode:true})["ads.txt"],undefined,"preview no ads.txt");
   eq(render("",{adsense:pub,adsCode:true})["index.html"].includes("pagead2.googlesyndication.com"),false,"preview no ad code");
   eq(render("https://example.test",{adsense:'invalid',adsCode:true})["ads.txt"],undefined,"invalid publisher rejected");
@@ -63,6 +64,39 @@ function runChecks(render) {
   eq(review["privacy/index.html"].includes("does not load an advertising script"),true,"accurate review disclosure");
   eq(enabled["privacy/index.html"].includes("Google AdSense code is installed"),true,"accurate active disclosure");
   eq(enabled["index.html"].includes('name="referrer" content="strict-origin-when-cross-origin"'),true,"CMP compatible referrer policy");
+  eq(wordTime(600,200).seconds,180,"reading time");
+  eq(wordTime(600,130).seconds,277,"speech time");
+  eq(wordTime(0,200).seconds,0,"zero words");
+  fails(()=>wordTime(-1,200),"negative words");
+  fails(()=>wordTime(1.1,200),"fractional words");
+  fails(()=>wordTime(600,0),"invalid speed");
+  eq(site["words-to-minutes/index.html"].includes('src="/assets/timing-client.mjs"'),true,"working calculator");
+  eq(site["index.html"].includes('"@type":"WebSite"'),true,"site name schema");
+  const urls=Array.from(site["sitemap.xml"].matchAll(/<loc>([^<]+)<\/loc>/g),m=>m[1]);
+  eq(urls.length,11,"complete sitemap");
+  eq(new Set(urls).size,urls.length,"no duplicate sitemap entries");
+  eq(site["404.html"].includes('content="noindex"'),true,"error noindex");
+  eq(site["404.html"].includes('rel="canonical"'),false,"no error canonical");
+  eq(site["sitemap.xml"].includes("<lastmod>2026-12-11</lastmod>"),true,"significant content update date");
+  const descriptions=new Set();
+  for(const url of urls){
+    eq(url.startsWith("https://example.test/"),true,"absolute sitemap URL");
+    const path=url.slice("https://example.test".length);
+    const html=site[path.slice(1)+"index.html"];
+    eq(typeof html,"string","sitemap target "+path);
+    eq((html.match(/<h1>/g)||[]).length,1,"one main heading "+path);
+    eq(html.includes('content="noindex"'),false,"indexable "+path);
+    eq(html.includes('rel="canonical" href="'+url+'"'),true,"self canonical "+path);
+    const description=html.match(/<meta name="description" content="([^"]+)">/)[1];
+    eq(descriptions.has(description),false,"unique description "+path);descriptions.add(description);
+    const json=JSON.parse(html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);
+    eq(json["@graph"].some(x=>x["@type"]==="WebPage"&&x.url===url),true,"valid page schema "+path);
+    if(path!=="/")eq(json["@graph"].some(x=>x["@type"]==="BreadcrumbList"&&x.itemListElement.length===2),true,"breadcrumb schema "+path);
+    for(const link of html.matchAll(/href="(\/[^"#]*)"/g)){
+      const dest=link[1].slice(1);
+      if(dest===""||dest.endsWith("/"))eq(typeof site[dest+"index.html"],"string","internal link "+link[1]);
+    }
+  }
   return n;
 }
 console.log(runChecks(renderSite)+" checks passed");

@@ -1,0 +1,1 @@
+export function wordTime(words,wpm){if(!Number.isInteger(words)||words<0||words>10000000)throw Error("Enter a whole word count from 0 to 10,000,000.");if(!Number.isFinite(wpm)||wpm<40||wpm>1000)throw Error("Enter a speed from 40 to 1,000 words per minute.");const seconds=Math.round(words*60/wpm);return {seconds,minutes:seconds/60};}

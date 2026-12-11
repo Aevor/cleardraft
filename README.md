@@ -40,3 +40,7 @@ Text files are read locally. Optional selected-phrase Google search is initiated
 4. Only after approval and consent checks, enable appropriate in-page Auto ads if desired. Exclude tool, privacy, terms, contact and error pages. Do not click your own ads or solicit clicks. Monitor Policy Center and ads.txt status.
 
 Privacy policy: `/privacy/`. Terms: `/terms/`. Contact: `/about/`. Use a dedicated business contact address when available; do not post personal information in public issues. Account approval, consent publication and payments setup are outside the build and must be confirmed in AdSense.
+
+## SEO maintenance (v0.4.0)
+
+Eleven canonical, crawlable pages. The homepage publishes WebSite and truthful Organization structured data; interior pages publish matching visible breadcrumbs and BreadcrumbList data. The sitemap is generated from real page paths. Its current lastmod date reflects the shared navigation, structured data and content updates on 2026-12-11; maintain actual significant modification dates when editing pages in later releases. Do not fake daily freshness or generate duplicate keyword pages. New words-to-minutes calculator supports custom reading or speaking speeds, and the similarity score guide explains measured overlap. Keep consent/ad settings and ownership tokens unchanged when making SEO updates. After a successful deployment, submit changed URLs once to IndexNow and monitor Search Console's Pages and Performance reports. No paid links, fake reviews, or mass-generated doorway pages.
