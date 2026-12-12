@@ -12,6 +12,9 @@ function runChecks(render) {
   eq(rewrite("We commenced work and utilized the data.").text,"We started work and used the data.","inflected phrases");
   eq(rewrite("They provided assistance.").text,"They helped.","inflected verb");
   eq(rewrite("A plain sentence.").edits.length,0,"no fabricated changes");
+  eq(rewrite("préutilize utilizeé 利用utilize utilize数据").text,"préutilize utilizeé 利用utilize utilize数据","Unicode word boundaries");
+  eq(rewrite("utilize\u0301 _utilize utilize2").edits.length,0,"combining marks and identifier boundaries");
+  eq(rewrite("Please utilize this; (commence).").text,"Please use this; (start).","standalone words still rewrite");
   eq(rewrite("It is important to note that this works.","concise").text,"Note that this works.","concise");
   eq(rewrite("The trial involved 25 people (Smith, 2020).").text,"The trial involved 25 people (Smith, 2020).","facts unchanged");
   eq(compare("One two three four five six",[{name:"A",text:"one two three four five six"}]).coverage,100,"exact overlap");
