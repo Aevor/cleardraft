@@ -11,7 +11,7 @@ export function rewrite(text,mode="plain") {
   const segments=text.split(protect);
   const rules=mode==="concise"?[...basic,...concise]:basic;
   const pairs=new Map(rules);
-  const pattern=new RegExp("\\b(?:"+[...pairs.keys()].sort((a,b)=>b.length-a.length).join("|")+")\\b","gi");
+  const pattern=new RegExp("(?<![\\p{L}\\p{N}\\p{M}_])(?:"+[...pairs.keys()].sort((a,b)=>b.length-a.length).join("|")+")(?![\\p{L}\\p{N}\\p{M}_])","giu");
   const result=segments.map((part,i)=>i%2?part:part.replace(pattern,m=>{
     let replacement=pairs.get(m.toLowerCase());
     if(m===m.toUpperCase())replacement=replacement.toUpperCase();
